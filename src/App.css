@@ -1,0 +1,227 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh; /* モバイルのアドレスバーを考慮 */
+}
+
+/* ステージ（画像エリア） */
+.stage {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 1rem;
+  padding-bottom: 80px; /* ボタンの高さ分のスペース */
+  overflow: hidden;
+}
+
+/* キャラクターコンテナ（中央配置） */
+.characters-container {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+}
+
+/* キャラクター共通 */
+.character {
+  position: relative;
+}
+
+/* 画像サイズの基準（vwベースでレスポンシブに） */
+:root {
+  --fox-scale: min(45vw, 180px);
+  --rabbit-scale: min(60vw, 240px);
+  --arm-scale: min(40vw, 160px);
+}
+
+/* キツネ（左側・後ろ） */
+.fox {
+  z-index: 1;
+}
+
+.fox-image {
+  width: var(--fox-scale);
+  height: auto;
+  object-fit: contain;
+}
+
+/* キツネが当たった時の振動アニメーション */
+.fox.hit {
+  animation: fox-shake 0.15s ease-out;
+}
+
+@keyframes fox-shake {
+  0% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-4px) rotate(-3deg);
+  }
+  40% {
+    transform: translateX(4px) rotate(3deg);
+  }
+  60% {
+    transform: translateX(-2px) rotate(-1deg);
+  }
+  80% {
+    transform: translateX(2px) rotate(1deg);
+  }
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+/* ウサギ（右側・前面） */
+.rabbit {
+  position: relative;
+  z-index: 2;
+}
+
+.rabbit-body {
+  width: var(--rabbit-scale);
+  height: auto;
+  object-fit: contain;
+}
+
+.rabbit-arm {
+  position: absolute;
+  width: var(--arm-scale);
+  height: auto;
+  /* 腕をウサギの体に合わせて配置 */
+  top: 20%;
+  left: 5%;
+  transform-origin: 0% 50%;
+  transform: rotate(0deg);
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* 腕の回転アニメーション（360度回転 + 振りかぶり→振り下ろし） */
+.rabbit-arm.slapping {
+  animation: arm-slap 0.5s ease-out forwards;
+}
+
+@keyframes arm-slap {
+  0% {
+    transform: rotate(0deg);
+  }
+  30% {
+    /* 振りかぶる（後ろに引く） */
+    transform: rotate(-60deg);
+  }
+  70% {
+    /* 360度回転しながら振り下ろす */
+    transform: rotate(300deg);
+  }
+  100% {
+    /* 振り下ろす（キツネを叩く）- ここで停止 */
+    transform: rotate(360deg);
+  }
+}
+
+/* 音階ボタンコンテナ（下部固定ナビゲーション） */
+.scale-buttons {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
+  z-index: 100;
+}
+
+/* 音階ボタン */
+.scale-button {
+  flex: 1;
+  max-width: 60px;
+  aspect-ratio: 1;
+  min-height: 44px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 0.9rem;
+  font-weight: bold;
+  color: #fff;
+  background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+
+  box-shadow: 0 2px 6px rgba(255, 107, 107, 0.3);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+
+  /* タッチ操作の最適化 */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.scale-button:active {
+  transform: scale(0.95);
+  box-shadow: 0 1px 4px rgba(255, 107, 107, 0.3);
+}
+
+/* PCでのホバー効果 */
+@media (hover: hover) {
+  .scale-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(255, 107, 107, 0.4);
+  }
+
+  .scale-button:active {
+    transform: scale(0.95);
+  }
+}
+
+/* 大きい画面向け */
+@media (min-width: 600px) {
+  :root {
+    --fox-scale: 180px;
+    --rabbit-scale: 240px;
+    --arm-scale: 160px;
+  }
+
+  .scale-buttons {
+    max-width: 500px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 16px 16px 0 0;
+  }
+
+  .scale-button {
+    max-width: 55px;
+    font-size: 1rem;
+  }
+}
+
+/* 小さい画面向け */
+@media (max-width: 360px) {
+  :root {
+    --fox-scale: 40vw;
+    --rabbit-scale: 53vw;
+    --arm-scale: 35vw;
+  }
+
+  .scale-button {
+    font-size: 0.8rem;
+    border-radius: 10px;
+  }
+}
+
+/* 横向き時の調整 */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --fox-scale: min(35vh, 150px);
+    --rabbit-scale: min(47vh, 200px);
+    --arm-scale: min(31vh, 133px);
+  }
+}
