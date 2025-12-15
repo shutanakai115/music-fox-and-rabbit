@@ -20,9 +20,6 @@ const SCALE_BUTTONS: { note: ScaleNote; label: string }[] = [
 ];
 
 function App() {
-  // アニメーションキー（変更するとCSSアニメーションがリスタート）
-  const [armAnimationKey, setArmAnimationKey] = useState(0);
-  const [foxAnimationKey, setFoxAnimationKey] = useState(0);
   const [hasSlapped, setHasSlapped] = useState(false);
   const [foxHasBeenHit, setFoxHasBeenHit] = useState(false);
   const { playPokoSound } = usePokoSound();
@@ -32,6 +29,10 @@ function App() {
 
   // 音のタイムアウトを追跡
   const soundTimeoutRef = useRef<number | null>(null);
+  
+  // DOM参照
+  const armRef = useRef<HTMLImageElement>(null);
+  const foxRef = useRef<HTMLDivElement>(null);
 
   const handleSlap = useCallback(
     (note: ScaleNote) => {
@@ -43,9 +44,15 @@ function App() {
         clearTimeout(soundTimeoutRef.current);
       }
 
-      // 腕のアニメーションキーを更新（CSSアニメーションをリスタート）
+      // アニメーションを再起動するために一度クラスを削除して再追加
+      if (armRef.current) {
+        armRef.current.classList.remove('slapping');
+        // ブラウザに再描画を強制
+        void armRef.current.offsetWidth;
+        armRef.current.classList.add('slapping');
+      }
+
       setHasSlapped(true);
-      setArmAnimationKey((prev) => prev + 1);
 
       // 腕が当たるタイミング（約0.25秒後）に音とキツネの振動
       const hitTiming = 250;
@@ -57,7 +64,13 @@ function App() {
 
       foxHitTimeoutRef.current = window.setTimeout(() => {
         setFoxHasBeenHit(true);
-        setFoxAnimationKey((prev) => prev + 1);
+        
+        // キツネのアニメーションを再起動
+        if (foxRef.current) {
+          foxRef.current.classList.remove('hit');
+          void foxRef.current.offsetWidth;
+          foxRef.current.classList.add('hit');
+        }
       }, hitTiming);
     },
     [playPokoSound]
@@ -68,7 +81,7 @@ function App() {
       <div className="stage">
         <div className="characters-container">
           {/* キツネ（後ろ） */}
-          <div key={foxAnimationKey} className={`character fox ${foxHasBeenHit ? "hit" : ""}`}>
+          <div ref={foxRef} className={`character fox ${foxHasBeenHit ? "hit" : ""}`}>
             <img src={foxImage} alt="キツネ" className="fox-image" />
           </div>
 
@@ -76,7 +89,7 @@ function App() {
           <div className="character rabbit">
             <img src={rabbitImage} alt="ウサギ" className="rabbit-body" />
             <img
-              key={armAnimationKey}
+              ref={armRef}
               src={rabbitArmImage}
               alt="ウサギの腕"
               className={`rabbit-arm ${hasSlapped ? "slapping" : ""}`}
