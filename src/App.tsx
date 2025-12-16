@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { usePokoSound, SCALE_FREQUENCIES } from "./hooks/usePokoSound";
 
 type ScaleNote = keyof typeof SCALE_FREQUENCIES;
@@ -20,14 +20,10 @@ const SCALE_BUTTONS: { note: ScaleNote; label: string }[] = [
 ];
 
 function App() {
-  const [hasSlapped, setHasSlapped] = useState(false);
-  const [foxHasBeenHit, setFoxHasBeenHit] = useState(false);
   const { playPokoSound } = usePokoSound();
 
   // タイムアウトを追跡してクリアできるようにする
   const foxHitTimeoutRef = useRef<number | null>(null);
-
-  // 音のタイムアウトを追跡
   const soundTimeoutRef = useRef<number | null>(null);
   
   // DOM参照
@@ -44,15 +40,15 @@ function App() {
         clearTimeout(soundTimeoutRef.current);
       }
 
-      // アニメーションを再起動するために一度クラスを削除して再追加
-      if (armRef.current) {
-        armRef.current.classList.remove('slapping');
-        // ブラウザに再描画を強制
-        void armRef.current.offsetWidth;
-        armRef.current.classList.add('slapping');
+      // アニメーションを再起動
+      const arm = armRef.current;
+      if (arm) {
+        arm.classList.remove('slapping');
+        // requestAnimationFrameで確実に再描画を待つ
+        requestAnimationFrame(() => {
+          arm.classList.add('slapping');
+        });
       }
-
-      setHasSlapped(true);
 
       // 腕が当たるタイミング（約0.25秒後）に音とキツネの振動
       const hitTiming = 250;
@@ -63,13 +59,13 @@ function App() {
       }, hitTiming);
 
       foxHitTimeoutRef.current = window.setTimeout(() => {
-        setFoxHasBeenHit(true);
-        
         // キツネのアニメーションを再起動
-        if (foxRef.current) {
-          foxRef.current.classList.remove('hit');
-          void foxRef.current.offsetWidth;
-          foxRef.current.classList.add('hit');
+        const fox = foxRef.current;
+        if (fox) {
+          fox.classList.remove('hit');
+          requestAnimationFrame(() => {
+            fox.classList.add('hit');
+          });
         }
       }, hitTiming);
     },
@@ -81,7 +77,7 @@ function App() {
       <div className="stage">
         <div className="characters-container">
           {/* キツネ（後ろ） */}
-          <div ref={foxRef} className={`character fox ${foxHasBeenHit ? "hit" : ""}`}>
+          <div ref={foxRef} className="character fox">
             <img src={foxImage} alt="キツネ" className="fox-image" />
           </div>
 
@@ -92,7 +88,7 @@ function App() {
               ref={armRef}
               src={rabbitArmImage}
               alt="ウサギの腕"
-              className={`rabbit-arm ${hasSlapped ? "slapping" : ""}`}
+              className="rabbit-arm"
             />
           </div>
         </div>
